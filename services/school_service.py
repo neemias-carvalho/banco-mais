@@ -142,7 +142,7 @@ def register_teacher(username, password, confirm_password, school_id, class_id, 
                 )
                 return True, f"Professor '{username}' cadastrado com sucesso!"
     except psycopg2.IntegrityError:
-        return False, "Login já está em uso."
+        return False, "Nome de usuário já está em uso."
     except Exception as e:
         return False, f"Erro ao cadastrar professor: {str(e)}"
     finally:
@@ -176,7 +176,7 @@ def register_student(username, password, confirm_password, school_id, class_id, 
                 )
                 return True, f"Aluno '{username}' cadastrado com sucesso!"
     except psycopg2.IntegrityError:
-        return False, "Login já está em uso."
+        return False, "Nome de usuário já está em uso."
     except Exception as e:
         return False, f"Erro ao cadastrar aluno: {str(e)}"
     finally:
