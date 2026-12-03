@@ -9,11 +9,14 @@ def render_student_dashboard(logout_callback):
     student_class_id = st.session_state["class_id"]
 
     school_name, class_name = db.get_school_and_class_names(student_school_id, student_class_id)
+    full_name = db.get_user_full_name(current_user)
     balance = float(db.get_balance(current_user))
     pending_out = db.get_pending_outgoing_amount(current_user)
 
     st.sidebar.title("👋 Menu do Aluno")
-    st.sidebar.write(f"Usuário: **{current_user}**")
+    if full_name:
+        st.sidebar.write(f"Nome: **{full_name}**")
+    st.sidebar.write(f"Login: **{current_user}**")
     st.sidebar.write(f"Escola: **{school_name}**")
     st.sidebar.write(f"Série/Turma: **{class_name}**")
     if st.sidebar.button("Sair", type="secondary", use_container_width=True):
