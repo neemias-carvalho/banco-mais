@@ -165,7 +165,9 @@ def render_admin_dashboard(logout_callback):
                 sel_class_teacher = st.selectbox("Classe/Turma do Professor", list(class_dict.keys()), key="teacher_class")
                 
                 with st.form("form_add_teacher", clear_on_submit=True):
-                    prof_user = st.text_input("Usuário do Professor")
+                    prof_first_name = st.text_input("Nome")
+                    prof_last_name = st.text_input("Sobrenome")
+                    prof_user = st.text_input("Login do Professor")
                     prof_pass = st.text_input("Senha", type="password")
                     prof_pass_conf = st.text_input("Confirmar Senha", type="password")
                     submitted_teacher = st.form_submit_button("Salvar Professor", type="primary")
@@ -173,7 +175,8 @@ def render_admin_dashboard(logout_callback):
                 if submitted_teacher:
                     success, msg = db.register_teacher(
                         prof_user, prof_pass, prof_pass_conf, 
-                        school_dict[sel_school_teacher], class_dict[sel_class_teacher]
+                        school_dict[sel_school_teacher], class_dict[sel_class_teacher],
+                        first_name=prof_first_name, last_name=prof_last_name
                     )
                     if success:
                         st.success(f"✅ {msg}")
@@ -197,7 +200,9 @@ def render_admin_dashboard(logout_callback):
                 sel_class_student = st.selectbox("Classe do Aluno", list(class_dict.keys()), key="student_class")
                 
                 with st.form("form_add_student", clear_on_submit=True):
-                    std_user = st.text_input("Usuário do Aluno")
+                    std_first_name = st.text_input("Nome")
+                    std_last_name = st.text_input("Sobrenome")
+                    std_user = st.text_input("Login do Aluno")
                     std_pass = st.text_input("Senha", type="password")
                     std_pass_conf = st.text_input("Confirmar Senha", type="password")
                     submitted_student = st.form_submit_button("Salvar Aluno", type="primary")
@@ -205,7 +210,8 @@ def render_admin_dashboard(logout_callback):
                 if submitted_student:
                     success, msg = db.register_student(
                         std_user, std_pass, std_pass_conf, 
-                        school_dict[sel_school_student], class_dict[sel_class_student]
+                        school_dict[sel_school_student], class_dict[sel_class_student],
+                        first_name=std_first_name, last_name=std_last_name
                     )
                     if success:
                         st.success(f"✅ {msg}")
@@ -573,7 +579,7 @@ def render_admin_dashboard(logout_callback):
             st.caption(f"Total de alunos cadastrados: **{len(students)}**")
             df_students = pd.DataFrame(students)
             st.dataframe(df_students, use_container_width=True, hide_index=True)
-            _render_edit_profile_section(students, "Aluno", "Aluno", "adm_std")
+            _render_edit_profile_section(students, "Login", "Aluno", "adm_std")
 
     with tab_list_teachers:
         st.subheader("Lista de Todos os Professores Cadastrados")
@@ -584,7 +590,7 @@ def render_admin_dashboard(logout_callback):
             st.caption(f"Total de professores cadastrados: **{len(teachers)}**")
             df_teachers = pd.DataFrame(teachers)
             st.dataframe(df_teachers, use_container_width=True, hide_index=True)
-            _render_edit_profile_section(teachers, "Professor", "Professor", "adm_prof")
+            _render_edit_profile_section(teachers, "Login", "Professor", "adm_prof")
 
     with tab_list_schools:
         st.subheader("Lista de Todas as Escolas Cadastradas")
