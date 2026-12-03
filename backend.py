@@ -49,6 +49,3 @@ from services.finance_service import (
     withdraw_b_plus,
     get_history,
 )
-```[cite: 51]
-
-Após atualizar o `backend.py` no seu repositório, faça o *push* e, se precisar, reinicie o aplicativo (*Reboot app* em **Manage app**) para o Streamlit recarregar os módulos[cite: 55].
