@@ -30,7 +30,9 @@ def render_teacher_dashboard(logout_callback):
     with tab_add_student:
         st.subheader(f"Cadastrar Aluno em {class_name}")
         with st.form("form_teacher_add_student", clear_on_submit=True):
-            std_user = st.text_input("Usuário do Aluno")
+            std_first_name = st.text_input("Nome")
+            std_last_name = st.text_input("Sobrenome")
+            std_user = st.text_input("Login do Aluno")
             std_pass = st.text_input("Senha", type="password")
             std_pass_conf = st.text_input("Confirmar Senha", type="password")
             submitted_student = st.form_submit_button("Cadastrar Aluno", type="primary")
@@ -38,7 +40,8 @@ def render_teacher_dashboard(logout_callback):
         if submitted_student:
             success, msg = db.register_student(
                 std_user, std_pass, std_pass_conf,
-                teacher_school_id, teacher_class_id
+                teacher_school_id, teacher_class_id,
+                first_name=std_first_name, last_name=std_last_name
             )
             if success:
                 st.success(f"✅ {msg}")
