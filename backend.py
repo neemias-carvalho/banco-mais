@@ -32,6 +32,7 @@ from services.school_service import (
     get_other_users,
     get_students_grouped_by_school,
     get_balance,
+    get_user_full_name,
 )
 from services.finance_service import (
     get_pending_outgoing_amount,
@@ -48,3 +49,6 @@ from services.finance_service import (
     withdraw_b_plus,
     get_history,
 )
+```[cite: 51]
+
+Após atualizar o `backend.py` no seu repositório, faça o *push* e, se precisar, reinicie o aplicativo (*Reboot app* em **Manage app**) para o Streamlit recarregar os módulos[cite: 55].
