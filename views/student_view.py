@@ -2,6 +2,7 @@ import pandas as pd
 import streamlit as st
 import backend as db
 
+
 def render_student_dashboard(logout_callback):
     current_user = st.session_state["user"]
     student_school_id = st.session_state["school_id"]
@@ -24,24 +25,52 @@ def render_student_dashboard(logout_callback):
         st.caption(f"⏳ Você possui **{pending_out:.2f} B+** em solicitações aguardando aprovação do administrador.")
 
     tab_transfer, tab_withdraw, tab_history, tab_settings = st.tabs([
-        "💸 Transferir", 
-        "💵 Sacar", 
-        "📜 Extrato", 
+        "💸 Transferir",
+        "💵 Sacar",
+        "📜 Extrato",
         "🔑 Alterar Senha"
     ])
 
     with tab_transfer:
         st.subheader("Transferência de B+")
-        st.caption(f"ℹ️ Você pode transferir B+ apenas para alunos da sua escola (**{school_name}**). A operação será efetivada após aprovação do administrador.")
-        other_users = db.get_other_users(current_user, student_school_id)
-        if not other_users:
-            st.info("Não há outros alunos cadastrados na sua escola para receber transferências.")
+        st.caption("ℹ️ Você pode solicitar transferência de B+ para alunos de qualquer escola e turma. A operação será efetivada após aprovação do administrador.")
+        grouped_students = db.get_students_grouped_by_school(exclude_username=current_user)
+        if not grouped_students:
+            st.info("Não há outros alunos cadastrados para receber transferências.")
         else:
-            destinatario = st.selectbox("Selecione o Destinatário (Mesma Escola)", other_users)
+            school_options = list(grouped_students.keys())
+            default_school_idx = school_options.index(school_name) if school_name in school_options else 0
+            selected_dest_school = st.selectbox(
+                "1. Selecione a Escola do Destinatário",
+                school_options,
+                index=default_school_idx,
+                key="student_transf_school"
+            )
+            school_students = grouped_students[selected_dest_school]
+            student_labels = [
+                f"{item['username']} ({item['class_name']})" for item in school_students
+            ]
+            label_to_username = {
+                f"{item['username']} ({item['class_name']})": item["username"]
+                for item in school_students
+            }
+            selected_label = st.selectbox(
+                f"2. Selecione o Destinatário ({selected_dest_school})",
+                student_labels,
+                key="student_transf_recipient"
+            )
+            destinatario = label_to_username[selected_label]
             valor_transf = st.number_input("Valor (B+)", min_value=1.0, value=10.0, step=5.0)
-            
+
             if st.button("Solicitar Envio", type="primary"):
-                success, msg = db.request_transfer(current_user, "Aluno", current_user, destinatario, valor_transf, description="Transferência solicitada pelo aluno")
+                success, msg = db.request_transfer(
+                    current_user,
+                    "Aluno",
+                    current_user,
+                    destinatario,
+                    valor_transf,
+                    description="Transferência solicitada pelo aluno"
+                )
                 if success:
                     st.success(f"✅ {msg}")
                 else:
@@ -52,7 +81,7 @@ def render_student_dashboard(logout_callback):
         st.caption("ℹ️ O saque será efetivado após aprovação do administrador.")
         max_avail = max(1.0, balance - pending_out)
         valor_saque = st.number_input("Valor do Saque (B+)", min_value=1.0, max_value=max_avail, value=min(10.0, max_avail), step=5.0)
-        
+
         if st.button("Solicitar Saque", type="primary"):
             success, msg = db.request_withdraw(current_user, "Aluno", current_user, valor_saque, description="Saque solicitado pelo aluno")
             if success:
@@ -82,7 +111,7 @@ def render_student_dashboard(logout_callback):
                     tipo = "RECEBIMENTO ⬇️"
                     outro = f"De: {sender}"
                     val_str = f"+{amt:.2f} B+"
-                
+
                 records.append({
                     "Tipo": tipo,
                     "Origem/Destino": outro,
@@ -90,7 +119,7 @@ def render_student_dashboard(logout_callback):
                     "Valor": val_str,
                     "Data/Hora": str(timestamp)
                 })
-            
+
             df_hist = pd.DataFrame(records)
             st.dataframe(df_hist, use_container_width=True, hide_index=True)
 
@@ -131,12 +160,27 @@ def render_student_dashboard(logout_callback):
 
     with tab_settings:
         st.subheader("Alterar Senha")
+
+        if st.session_state.pop("student_clear_pass_fields", False):
+            st.session_state["s_old_p"] = ""
+            st.session_state["s_new_p"] = ""
+
+        pass_feedback = st.session_state.pop("student_pass_feedback", None)
+        if pass_feedback:
+            level, text = pass_feedback
+            if level == "success":
+                st.success(text)
+            else:
+                st.error(text)
+
         old_p = st.text_input("Senha Atual", type="password", key="s_old_p")
         new_p = st.text_input("Nova Senha", type="password", key="s_new_p")
-        
+
         if st.button("Salvar Nova Senha", type="primary"):
             success, msg = db.change_password(current_user, old_p, new_p)
             if success:
-                st.success(f"✅ {msg}")
+                st.session_state["student_pass_feedback"] = ("success", f"✅ {msg}")
+                st.session_state["student_clear_pass_fields"] = True
+                st.rerun()
             else:
                 st.error(f"❌ {msg}")
