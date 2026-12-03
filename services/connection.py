@@ -53,6 +53,8 @@ def init_db():
                     CREATE TABLE IF NOT EXISTS users (
                         id SERIAL PRIMARY KEY,
                         username TEXT UNIQUE NOT NULL,
+                        first_name TEXT DEFAULT '',
+                        last_name TEXT DEFAULT '',
                         salt TEXT NOT NULL,
                         password_hash TEXT NOT NULL,
                         balance REAL DEFAULT 0.0,
@@ -61,6 +63,16 @@ def init_db():
                         class_id INTEGER REFERENCES classes(id),
                         welcome_bonus_claimed BOOLEAN DEFAULT FALSE
                     )
+                ''')
+
+                cursor.execute('''
+                    ALTER TABLE users
+                    ADD COLUMN IF NOT EXISTS first_name TEXT DEFAULT ''
+                ''')
+
+                cursor.execute('''
+                    ALTER TABLE users
+                    ADD COLUMN IF NOT EXISTS last_name TEXT DEFAULT ''
                 ''')
 
                 cursor.execute('''
