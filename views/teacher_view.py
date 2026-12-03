@@ -9,9 +9,12 @@ def render_teacher_dashboard(logout_callback):
     teacher_class_id = st.session_state["class_id"]
 
     school_name, class_name = db.get_school_and_class_names(teacher_school_id, teacher_class_id)
+    full_name = db.get_user_full_name(current_user)
 
     st.sidebar.title("👨‍🏫 Painel do Professor")
-    st.sidebar.write(f"Professor: **{current_user}**")
+    if full_name:
+        st.sidebar.write(f"Nome: **{full_name}**")
+    st.sidebar.write(f"Login: **{current_user}**")
     st.sidebar.write(f"Escola: **{school_name}**")
     st.sidebar.write(f"Turma: **{class_name}**")
     if st.sidebar.button("Sair", type="secondary", use_container_width=True):
