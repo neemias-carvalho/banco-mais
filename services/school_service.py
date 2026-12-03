@@ -408,3 +408,21 @@ def get_balance(username):
             return float(res["balance"]) if res else 0.0
     finally:
         conn.close()
+
+
+def get_user_full_name(username):
+    if not username:
+        return ""
+    conn = get_db()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                "SELECT COALESCE(first_name, '') AS first_name, COALESCE(last_name, '') AS last_name FROM users WHERE username = %s",
+                (username,)
+            )
+            row = cursor.fetchone()
+            if not row:
+                return ""
+            return f"{row['first_name']} {row['last_name']}".strip()
+    finally:
+        conn.close()
