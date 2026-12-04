@@ -25,6 +25,8 @@ from services.school_service import (
     get_all_students,
     get_all_teachers,
     update_user_school_and_class,
+    update_user_name,
+    build_student_login_from_name,
     get_all_student_usernames,
     get_student_usernames_by_class,
     get_students_by_class,
