@@ -430,18 +430,23 @@ def get_user_full_name(username):
         conn.close()
 
 
-def _strip_accents_and_non_letters(text):
-    nfkd = unicodedata.normalize("NFD", text or "")
-    no_accents = "".join(ch for ch in nfkd if unicodedata.category(ch) != "Mn")
-    return re.sub(r"[^A-Za-z\s]+", "", no_accents)
+def sanitize_person_name(text):
+    # Remove números, pontuação e símbolos, mantendo apenas letras (incluindo acentuadas) e espaços
+    letters_only = re.sub(r"[^\w\s]|[\d_]", "", text or "", flags=re.UNICODE)
+    return re.sub(r"\s+", " ", letters_only).strip()
 
 
 def build_student_login_from_name(first_name, last_name):
-    c_first = _strip_accents_and_non_letters(first_name).strip()
-    c_last = _strip_accents_and_non_letters(last_name).strip()
-    combined = " ".join(part for part in [c_first, c_last] if part)
-    combined = re.sub(r"\s+", " ", combined).strip()
-    slug = combined.replace(" ", ".").lower()
+    c_first = sanitize_person_name(first_name)
+    c_last = sanitize_person_name(last_name)
+    combined = " ".join(part for part in [c_first, c_last] if part).strip()
+
+    # Remove acentos apenas para compor o e-mail de login
+    nfkd = unicodedata.normalize("NFD", combined)
+    no_accents = "".join(ch for ch in nfkd if unicodedata.category(ch) != "Mn")
+    ascii_only = re.sub(r"[^A-Za-z\s]+", "", no_accents)
+
+    slug = re.sub(r"\s+", ".", ascii_only.strip()).lower()
     slug = re.sub(r"\.+", ".", slug).strip(".")
     if not slug:
         return ""
