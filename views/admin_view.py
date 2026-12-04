@@ -28,7 +28,7 @@ def _toggle_select_all(op_ids):
 
 def _render_edit_profile_section(users_records, username_col, role_label, key_prefix):
     st.divider()
-    st.subheader(f"✏️ Editar Escola e Turma ({role_label})")
+    st.subheader(f"✏️ Editar Nome, Sobrenome, Escola e Turma ({role_label})")
 
     schools = db.get_schools()
     if not schools:
@@ -44,9 +44,37 @@ def _render_edit_profile_section(users_records, username_col, role_label, key_pr
         key=f"{key_prefix}_edit_user"
     )
 
-    current_school_name = user_map[sel_user]["Escola"]
-    current_class_name = user_map[sel_user]["Classe"]
-    st.caption(f"Vínculo atual: **Escola:** {current_school_name} | **Turma:** {current_class_name}")
+    current_row = user_map[sel_user]
+    current_first_name = current_row.get("Nome", "") or ""
+    current_last_name = current_row.get("Sobrenome", "") or ""
+    current_school_name = current_row["Escola"]
+    current_class_name = current_row["Classe"]
+    st.caption(
+        f"Dados atuais: **Nome:** {current_first_name or '-'} | **Sobrenome:** {current_last_name or '-'} | "
+        f"**Escola:** {current_school_name} | **Turma:** {current_class_name}"
+    )
+
+    col_fn, col_ln = st.columns(2)
+    with col_fn:
+        new_first_name = st.text_input(
+            "Nome",
+            value=current_first_name,
+            key=f"{key_prefix}_edit_first_name_{sel_user}"
+        )
+    with col_ln:
+        new_last_name = st.text_input(
+            "Sobrenome",
+            value=current_last_name,
+            key=f"{key_prefix}_edit_last_name_{sel_user}"
+        )
+
+    if st.button(f"Salvar Nome e Sobrenome de {sel_user}", type="secondary", key=f"{key_prefix}_edit_name_save"):
+        ok_name, msg_name = db.update_user_name(sel_user, new_first_name, new_last_name)
+        if ok_name:
+            st.toast(f"✅ {msg_name}")
+            st.rerun()
+        else:
+            st.error(f"❌ {msg_name}")
 
     school_dict = {s["name"]: s["id"] for s in schools}
     school_names = list(school_dict.keys())
