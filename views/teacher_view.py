@@ -32,7 +32,11 @@ def render_teacher_dashboard(logout_callback):
 
     with tab_add_student:
         st.subheader(f"Cadastrar Aluno em {class_name}")
-        st.caption("ℹ️ O login do aluno será gerado automaticamente no formato `nome.sobrenome@bancomais.app.br` em letras minúsculas, e o nome e sobrenome serão salvos em maiúsculas.")
+        st.caption(
+            "ℹ️ Caracteres especiais e números serão removidos automaticamente do Nome e Sobrenome (acentos são mantidos). "
+            "O login do aluno será gerado no formato `nome.sobrenome@bancomais.app.br` em minúsculas sem acentos, "
+            "e o nome e sobrenome serão salvos em maiúsculas."
+        )
         with st.form("form_teacher_add_student", clear_on_submit=True):
             std_first_name = st.text_input("Nome *")
             std_last_name = st.text_input("Sobrenome *")
@@ -41,10 +45,10 @@ def render_teacher_dashboard(logout_callback):
             submitted_student = st.form_submit_button("Cadastrar Aluno", type="primary")
 
         if submitted_student:
-            first_clean = (std_first_name or "").strip()
-            last_clean = (std_last_name or "").strip()
+            first_clean = db.sanitize_person_name(std_first_name)
+            last_clean = db.sanitize_person_name(std_last_name)
             if not first_clean or not last_clean:
-                st.error("❌ Os campos Nome e Sobrenome são obrigatórios.")
+                st.error("❌ Os campos Nome e Sobrenome são obrigatórios e devem conter letras válidas.")
             else:
                 generated_login = db.build_student_login_from_name(first_clean, last_clean)
                 if not generated_login:
@@ -60,7 +64,7 @@ def render_teacher_dashboard(logout_callback):
                         last_name=last_clean.upper()
                     )
                     if success:
-                        st.success(f"✅ {msg} (Login: `{generated_login}`)")
+                        st.success(f"✅ {msg} (Nome: `{first_clean.upper()} {last_clean.upper()}` | Login: `{generated_login}`)")
                     else:
                         st.error(f"❌ {msg}")
 
