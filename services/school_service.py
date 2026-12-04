@@ -1,3 +1,5 @@
+import re
+import unicodedata
 import psycopg2
 from services.connection import get_db, hash_password
 
@@ -424,5 +426,48 @@ def get_user_full_name(username):
             if not row:
                 return ""
             return f"{row['first_name']} {row['last_name']}".strip()
+    finally:
+        conn.close()
+
+
+def _strip_accents_and_non_letters(text):
+    nfkd = unicodedata.normalize("NFD", text or "")
+    no_accents = "".join(ch for ch in nfkd if unicodedata.category(ch) != "Mn")
+    return re.sub(r"[^A-Za-z\s]+", "", no_accents)
+
+
+def build_student_login_from_name(first_name, last_name):
+    c_first = _strip_accents_and_non_letters(first_name).strip()
+    c_last = _strip_accents_and_non_letters(last_name).strip()
+    combined = " ".join(part for part in [c_first, c_last] if part)
+    combined = re.sub(r"\s+", " ", combined).strip()
+    slug = combined.replace(" ", ".").lower()
+    slug = re.sub(r"\.+", ".", slug).strip(".")
+    if not slug:
+        return ""
+    return f"{slug}@bancomais.app.br"
+
+
+def update_user_name(username, first_name, last_name):
+    username = (username or "").strip()
+    first_name = (first_name or "").strip()
+    last_name = (last_name or "").strip()
+    if not username:
+        return False, "Selecione um usuário válido."
+    if not first_name or not last_name:
+        return False, "Nome e sobrenome são obrigatórios."
+    conn = get_db()
+    try:
+        with conn:
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    "UPDATE users SET first_name = %s, last_name = %s WHERE username = %s",
+                    (first_name, last_name, username)
+                )
+                if cursor.rowcount == 0:
+                    return False, f"Usuário '{username}' não encontrado."
+                return True, f"Nome e sobrenome de '{username}' atualizados com sucesso!"
+    except Exception as e:
+        return False, f"Erro ao atualizar nome: {str(e)}"
     finally:
         conn.close()
