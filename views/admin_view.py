@@ -68,14 +68,6 @@ def _render_edit_profile_section(users_records, username_col, role_label, key_pr
             key=f"{key_prefix}_edit_last_name_{sel_user}"
         )
 
-    if st.button(f"Salvar Nome e Sobrenome de {sel_user}", type="secondary", key=f"{key_prefix}_edit_name_save"):
-        ok_name, msg_name = db.update_user_name(sel_user, new_first_name, new_last_name)
-        if ok_name:
-            st.toast(f"✅ {msg_name}")
-            st.rerun()
-        else:
-            st.error(f"❌ {msg_name}")
-
     school_dict = {s["name"]: s["id"] for s in schools}
     school_names = list(school_dict.keys())
     default_sch_idx = school_names.index(current_school_name) if current_school_name in school_names else 0
@@ -104,16 +96,21 @@ def _render_edit_profile_section(users_records, username_col, role_label, key_pr
     )
 
     if st.button(f"Salvar Alterações de {sel_user}", type="primary", key=f"{key_prefix}_edit_save"):
-        ok, msg = db.update_user_school_and_class(
+        ok_name, msg_name = db.update_user_name(sel_user, new_first_name, new_last_name)
+        if not ok_name:
+            st.error(f"❌ {msg_name}")
+            return
+
+        ok_sc, msg_sc = db.update_user_school_and_class(
             sel_user,
             school_dict[sel_school],
             class_dict[sel_class]
         )
-        if ok:
-            st.toast(f"✅ {msg}")
+        if ok_sc:
+            st.toast(f"✅ Nome e vínculo de '{sel_user}' atualizados com sucesso!")
             st.rerun()
         else:
-            st.error(f"❌ {msg}")
+            st.error(f"❌ {msg_sc}")
 
 
 def render_admin_dashboard(logout_callback):
