@@ -2,17 +2,56 @@ import hashlib
 import os
 import psycopg2
 import psycopg2.extras
+from psycopg2.pool import ThreadedConnectionPool
 import streamlit as st
 
 
-def get_db():
+@st.cache_resource
+def _get_pool():
     try:
         db_url = st.secrets["postgres_url"]
     except Exception:
         db_url = st.secrets["DB_USERNAME"]
 
-    conn = psycopg2.connect(db_url, cursor_factory=psycopg2.extras.RealDictCursor)
-    return conn
+    return ThreadedConnectionPool(
+        minconn=1,
+        maxconn=10,
+        dsn=db_url,
+        cursor_factory=psycopg2.extras.RealDictCursor,
+    )
+
+
+class _PooledConnection:
+    def __init__(self, pool, conn):
+        self._pool = pool
+        self._conn = conn
+
+    def __getattr__(self, name):
+        return getattr(self._conn, name)
+
+    def __enter__(self):
+        self._conn.__enter__()
+        return self
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        return self._conn.__exit__(exc_type, exc_val, exc_tb)
+
+    def close(self):
+        if self._conn is not None:
+            self._pool.putconn(self._conn)
+            self._conn = None
+
+
+def get_db():
+    pool = _get_pool()
+    conn = pool.getconn()
+    try:
+        if conn.closed:
+            pool.putconn(conn, close=True)
+            conn = pool.getconn()
+    except Exception:
+        conn = pool.getconn()
+    return _PooledConnection(pool, conn)
 
 
 def hash_password(password, salt_hex=None):
