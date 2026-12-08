@@ -476,3 +476,32 @@ def update_user_name(username, first_name, last_name):
         return False, f"Erro ao atualizar nome: {str(e)}"
     finally:
         conn.close()
+
+
+def update_user_profile(username, first_name, last_name, school_id, class_id):
+    username = (username or "").strip()
+    first_name = (first_name or "").strip()
+    last_name = (last_name or "").strip()
+    if not username or not school_id or not class_id:
+        return False, "Selecione um usuário, escola e turma válidos."
+    if not first_name or not last_name:
+        return False, "Nome e sobrenome são obrigatórios."
+    conn = get_db()
+    try:
+        with conn:
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    """
+                    UPDATE users
+                    SET first_name = %s, last_name = %s, school_id = %s, class_id = %s
+                    WHERE username = %s
+                    """,
+                    (first_name, last_name, school_id, class_id, username),
+                )
+                if cursor.rowcount == 0:
+                    return False, f"Usuário '{username}' não encontrado."
+                return True, f"Nome e vínculo de '{username}' atualizados com sucesso!"
+    except Exception as e:
+        return False, f"Erro ao atualizar perfil: {str(e)}"
+    finally:
+        conn.close()
