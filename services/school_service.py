@@ -1,3 +1,5 @@
+import re
+import unicodedata
 import psycopg2
 from services.connection import get_db, hash_password
 
@@ -115,12 +117,14 @@ def get_students_school_map():
         conn.close()
 
 
-def register_teacher(username, password, confirm_password, school_id, class_id):
+def register_teacher(username, password, confirm_password, school_id, class_id, first_name="", last_name=""):
     username = username.strip()
+    first_name = (first_name or "").strip()
+    last_name = (last_name or "").strip()
     if not username or not password:
-        return False, "Usuário e senha são obrigatórios."
+        return False, "Login e senha são obrigatórios."
     if len(username) < 3:
-        return False, "O usuário deve ter pelo menos 3 caracteres."
+        return False, "O login deve ter pelo menos 3 caracteres."
     if len(password) < 4:
         return False, "A senha deve ter pelo menos 4 caracteres."
     if password != confirm_password:
@@ -134,9 +138,9 @@ def register_teacher(username, password, confirm_password, school_id, class_id):
         with conn:
             with conn.cursor() as cursor:
                 cursor.execute(
-                    """INSERT INTO users (username, salt, password_hash, balance, user_type, school_id, class_id) 
-                       VALUES (%s, %s, %s, %s, 3, %s, %s)""",
-                    (username, salt_hex, hash_hex, 0.0, school_id, class_id)
+                    """INSERT INTO users (username, first_name, last_name, salt, password_hash, balance, user_type, school_id, class_id) 
+                       VALUES (%s, %s, %s, %s, %s, %s, 3, %s, %s)""",
+                    (username, first_name, last_name, salt_hex, hash_hex, 0.0, school_id, class_id)
                 )
                 return True, f"Professor '{username}' cadastrado com sucesso!"
     except psycopg2.IntegrityError:
@@ -147,12 +151,14 @@ def register_teacher(username, password, confirm_password, school_id, class_id):
         conn.close()
 
 
-def register_student(username, password, confirm_password, school_id, class_id):
+def register_student(username, password, confirm_password, school_id, class_id, first_name="", last_name=""):
     username = username.strip()
+    first_name = (first_name or "").strip()
+    last_name = (last_name or "").strip()
     if not username or not password:
-        return False, "Usuário e senha são obrigatórios."
+        return False, "Login e senha são obrigatórios."
     if len(username) < 3:
-        return False, "O usuário deve ter pelo menos 3 caracteres."
+        return False, "O login deve ter pelo menos 3 caracteres."
     if len(password) < 4:
         return False, "A senha deve ter pelo menos 4 caracteres."
     if password != confirm_password:
@@ -166,9 +172,9 @@ def register_student(username, password, confirm_password, school_id, class_id):
         with conn:
             with conn.cursor() as cursor:
                 cursor.execute(
-                    """INSERT INTO users (username, salt, password_hash, balance, user_type, school_id, class_id, welcome_bonus_claimed) 
-                       VALUES (%s, %s, %s, %s, 1, %s, %s, FALSE)""",
-                    (username, salt_hex, hash_hex, 0.0, school_id, class_id)
+                    """INSERT INTO users (username, first_name, last_name, salt, password_hash, balance, user_type, school_id, class_id, welcome_bonus_claimed) 
+                       VALUES (%s, %s, %s, %s, %s, %s, 1, %s, %s, FALSE)""",
+                    (username, first_name, last_name, salt_hex, hash_hex, 0.0, school_id, class_id)
                 )
                 return True, f"Aluno '{username}' cadastrado com sucesso!"
     except psycopg2.IntegrityError:
@@ -184,14 +190,17 @@ def get_all_students():
     try:
         with conn.cursor() as cursor:
             cursor.execute('''
-                SELECT u.id AS "ID", u.username AS "Aluno", 
-                       COALESCE(s.name, 'N/A') AS "Escola", 
+                SELECT u.id AS "ID",
+                       COALESCE(u.first_name, '') AS "Nome",
+                       COALESCE(u.last_name, '') AS "Sobrenome",
+                       u.username AS "Login",
+                       COALESCE(s.name, 'N/A') AS "Escola",
                        COALESCE(c.name, 'N/A') AS "Classe",
                        u.balance AS "Saldo (B+)"
-                FROM users u 
-                LEFT JOIN schools s ON u.school_id = s.id 
-                LEFT JOIN classes c ON u.class_id = c.id 
-                WHERE u.user_type = 1 
+                FROM users u
+                LEFT JOIN schools s ON u.school_id = s.id
+                LEFT JOIN classes c ON u.class_id = c.id
+                WHERE u.user_type = 1
                 ORDER BY u.id ASC
             ''')
             rows = cursor.fetchall()
@@ -210,13 +219,16 @@ def get_all_teachers():
     try:
         with conn.cursor() as cursor:
             cursor.execute('''
-                SELECT u.id AS "ID", u.username AS "Professor", 
-                       COALESCE(s.name, 'N/A') AS "Escola", 
+                SELECT u.id AS "ID",
+                       COALESCE(u.first_name, '') AS "Nome",
+                       COALESCE(u.last_name, '') AS "Sobrenome",
+                       u.username AS "Login",
+                       COALESCE(s.name, 'N/A') AS "Escola",
                        COALESCE(c.name, 'N/A') AS "Classe"
-                FROM users u 
-                LEFT JOIN schools s ON u.school_id = s.id 
-                LEFT JOIN classes c ON u.class_id = c.id 
-                WHERE u.user_type = 3 
+                FROM users u
+                LEFT JOIN schools s ON u.school_id = s.id
+                LEFT JOIN classes c ON u.class_id = c.id
+                WHERE u.user_type = 3
                 ORDER BY u.id ASC
             ''')
             return [dict(r) for r in cursor.fetchall()]
@@ -276,13 +288,16 @@ def get_students_by_class(class_id):
     try:
         with conn.cursor() as cursor:
             cursor.execute('''
-                SELECT u.id AS "ID", u.username AS "Aluno", 
-                       COALESCE(s.name, 'N/A') AS "Escola", 
+                SELECT u.id AS "ID",
+                       COALESCE(u.first_name, '') AS "Nome",
+                       COALESCE(u.last_name, '') AS "Sobrenome",
+                       u.username AS "Login",
+                       COALESCE(s.name, 'N/A') AS "Escola",
                        COALESCE(c.name, 'N/A') AS "Classe",
                        u.balance AS "Saldo (B+)"
-                FROM users u 
-                LEFT JOIN schools s ON u.school_id = s.id 
-                LEFT JOIN classes c ON u.class_id = c.id 
+                FROM users u
+                LEFT JOIN schools s ON u.school_id = s.id
+                LEFT JOIN classes c ON u.class_id = c.id
                 WHERE u.user_type = 1 AND u.class_id = %s
                 ORDER BY u.username ASC
             ''', (class_id,))
@@ -302,13 +317,16 @@ def get_students_by_school(school_id):
     try:
         with conn.cursor() as cursor:
             cursor.execute('''
-                SELECT u.id AS "ID", u.username AS "Aluno", 
-                       COALESCE(s.name, 'N/A') AS "Escola", 
+                SELECT u.id AS "ID",
+                       COALESCE(u.first_name, '') AS "Nome",
+                       COALESCE(u.last_name, '') AS "Sobrenome",
+                       u.username AS "Login",
+                       COALESCE(s.name, 'N/A') AS "Escola",
                        COALESCE(c.name, 'N/A') AS "Classe",
                        u.balance AS "Saldo (B+)"
-                FROM users u 
-                LEFT JOIN schools s ON u.school_id = s.id 
-                LEFT JOIN classes c ON u.class_id = c.id 
+                FROM users u
+                LEFT JOIN schools s ON u.school_id = s.id
+                LEFT JOIN classes c ON u.class_id = c.id
                 WHERE u.user_type = 1 AND u.school_id = %s
                 ORDER BY u.id ASC
             ''', (school_id,))
@@ -390,5 +408,71 @@ def get_balance(username):
             cursor.execute("SELECT balance FROM users WHERE username = %s", (username,))
             res = cursor.fetchone()
             return float(res["balance"]) if res else 0.0
+    finally:
+        conn.close()
+
+
+def get_user_full_name(username):
+    if not username:
+        return ""
+    conn = get_db()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                "SELECT COALESCE(first_name, '') AS first_name, COALESCE(last_name, '') AS last_name FROM users WHERE username = %s",
+                (username,)
+            )
+            row = cursor.fetchone()
+            if not row:
+                return ""
+            return f"{row['first_name']} {row['last_name']}".strip()
+    finally:
+        conn.close()
+
+
+def sanitize_person_name(text):
+    # Remove números, pontuação e símbolos, mantendo apenas letras (incluindo acentuadas) e espaços
+    letters_only = re.sub(r"[^\w\s]|[\d_]", "", text or "", flags=re.UNICODE)
+    return re.sub(r"\s+", " ", letters_only).strip()
+
+
+def build_student_login_from_name(first_name, last_name):
+    c_first = sanitize_person_name(first_name)
+    c_last = sanitize_person_name(last_name)
+    combined = " ".join(part for part in [c_first, c_last] if part).strip()
+
+    # Remove acentos apenas para compor o e-mail de login
+    nfkd = unicodedata.normalize("NFD", combined)
+    no_accents = "".join(ch for ch in nfkd if unicodedata.category(ch) != "Mn")
+    ascii_only = re.sub(r"[^A-Za-z\s]+", "", no_accents)
+
+    slug = re.sub(r"\s+", ".", ascii_only.strip()).lower()
+    slug = re.sub(r"\.+", ".", slug).strip(".")
+    if not slug:
+        return ""
+    return f"{slug}@bancomais.app.br"
+
+
+def update_user_name(username, first_name, last_name):
+    username = (username or "").strip()
+    first_name = (first_name or "").strip()
+    last_name = (last_name or "").strip()
+    if not username:
+        return False, "Selecione um usuário válido."
+    if not first_name or not last_name:
+        return False, "Nome e sobrenome são obrigatórios."
+    conn = get_db()
+    try:
+        with conn:
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    "UPDATE users SET first_name = %s, last_name = %s WHERE username = %s",
+                    (first_name, last_name, username)
+                )
+                if cursor.rowcount == 0:
+                    return False, f"Usuário '{username}' não encontrado."
+                return True, f"Nome e sobrenome de '{username}' atualizados com sucesso!"
+    except Exception as e:
+        return False, f"Erro ao atualizar nome: {str(e)}"
     finally:
         conn.close()

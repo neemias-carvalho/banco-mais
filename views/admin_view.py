@@ -28,7 +28,7 @@ def _toggle_select_all(op_ids):
 
 def _render_edit_profile_section(users_records, username_col, role_label, key_prefix):
     st.divider()
-    st.subheader(f"✏️ Editar Escola e Turma ({role_label})")
+    st.subheader(f"✏️ Editar Nome, Sobrenome, Escola e Turma ({role_label})")
 
     schools = db.get_schools()
     if not schools:
@@ -44,9 +44,29 @@ def _render_edit_profile_section(users_records, username_col, role_label, key_pr
         key=f"{key_prefix}_edit_user"
     )
 
-    current_school_name = user_map[sel_user]["Escola"]
-    current_class_name = user_map[sel_user]["Classe"]
-    st.caption(f"Vínculo atual: **Escola:** {current_school_name} | **Turma:** {current_class_name}")
+    current_row = user_map[sel_user]
+    current_first_name = current_row.get("Nome", "") or ""
+    current_last_name = current_row.get("Sobrenome", "") or ""
+    current_school_name = current_row["Escola"]
+    current_class_name = current_row["Classe"]
+    st.caption(
+        f"Dados atuais: **Nome:** {current_first_name or '-'} | **Sobrenome:** {current_last_name or '-'} | "
+        f"**Escola:** {current_school_name} | **Turma:** {current_class_name}"
+    )
+
+    col_fn, col_ln = st.columns(2)
+    with col_fn:
+        new_first_name = st.text_input(
+            "Nome",
+            value=current_first_name,
+            key=f"{key_prefix}_edit_first_name_{sel_user}"
+        )
+    with col_ln:
+        new_last_name = st.text_input(
+            "Sobrenome",
+            value=current_last_name,
+            key=f"{key_prefix}_edit_last_name_{sel_user}"
+        )
 
     school_dict = {s["name"]: s["id"] for s in schools}
     school_names = list(school_dict.keys())
@@ -56,7 +76,7 @@ def _render_edit_profile_section(users_records, username_col, role_label, key_pr
         "Nova Escola:",
         school_names,
         index=default_sch_idx,
-        key=f"{key_prefix}_edit_school"
+        key=f"{key_prefix}_edit_school_{sel_user}"
     )
 
     classes = db.get_classes_by_school(school_dict[sel_school])
@@ -66,26 +86,35 @@ def _render_edit_profile_section(users_records, username_col, role_label, key_pr
 
     class_dict = {c["name"]: c["id"] for c in classes}
     class_names = list(class_dict.keys())
-    default_cls_idx = class_names.index(current_class_name) if current_class_name in class_names else 0
+    default_cls_idx = (
+        class_names.index(current_class_name)
+        if (sel_school == current_school_name and current_class_name in class_names)
+        else 0
+    )
 
     sel_class = st.selectbox(
         "Nova Turma:",
         class_names,
         index=default_cls_idx,
-        key=f"{key_prefix}_edit_class"
+        key=f"{key_prefix}_edit_class_{sel_user}_{sel_school}"
     )
 
-    if st.button(f"Salvar Alterações de {sel_user}", type="primary", key=f"{key_prefix}_edit_save"):
-        ok, msg = db.update_user_school_and_class(
+    if st.button(f"Salvar Alterações de {sel_user}", type="primary", key=f"{key_prefix}_edit_save_{sel_user}"):
+        ok_name, msg_name = db.update_user_name(sel_user, new_first_name, new_last_name)
+        if not ok_name:
+            st.error(f"❌ {msg_name}")
+            return
+
+        ok_sc, msg_sc = db.update_user_school_and_class(
             sel_user,
             school_dict[sel_school],
             class_dict[sel_class]
         )
-        if ok:
-            st.toast(f"✅ {msg}")
+        if ok_sc:
+            st.toast(f"✅ Nome e vínculo de '{sel_user}' atualizados com sucesso!")
             st.rerun()
         else:
-            st.error(f"❌ {msg}")
+            st.error(f"❌ {msg_sc}")
 
 
 def render_admin_dashboard(logout_callback):
@@ -165,7 +194,9 @@ def render_admin_dashboard(logout_callback):
                 sel_class_teacher = st.selectbox("Classe/Turma do Professor", list(class_dict.keys()), key="teacher_class")
                 
                 with st.form("form_add_teacher", clear_on_submit=True):
-                    prof_user = st.text_input("Usuário do Professor")
+                    prof_first_name = st.text_input("Nome")
+                    prof_last_name = st.text_input("Sobrenome")
+                    prof_user = st.text_input("Login do Professor")
                     prof_pass = st.text_input("Senha", type="password")
                     prof_pass_conf = st.text_input("Confirmar Senha", type="password")
                     submitted_teacher = st.form_submit_button("Salvar Professor", type="primary")
@@ -173,7 +204,8 @@ def render_admin_dashboard(logout_callback):
                 if submitted_teacher:
                     success, msg = db.register_teacher(
                         prof_user, prof_pass, prof_pass_conf, 
-                        school_dict[sel_school_teacher], class_dict[sel_class_teacher]
+                        school_dict[sel_school_teacher], class_dict[sel_class_teacher],
+                        first_name=prof_first_name, last_name=prof_last_name
                     )
                     if success:
                         st.success(f"✅ {msg}")
@@ -197,7 +229,9 @@ def render_admin_dashboard(logout_callback):
                 sel_class_student = st.selectbox("Classe do Aluno", list(class_dict.keys()), key="student_class")
                 
                 with st.form("form_add_student", clear_on_submit=True):
-                    std_user = st.text_input("Usuário do Aluno")
+                    std_first_name = st.text_input("Nome")
+                    std_last_name = st.text_input("Sobrenome")
+                    std_user = st.text_input("Login do Aluno")
                     std_pass = st.text_input("Senha", type="password")
                     std_pass_conf = st.text_input("Confirmar Senha", type="password")
                     submitted_student = st.form_submit_button("Salvar Aluno", type="primary")
@@ -205,7 +239,8 @@ def render_admin_dashboard(logout_callback):
                 if submitted_student:
                     success, msg = db.register_student(
                         std_user, std_pass, std_pass_conf, 
-                        school_dict[sel_school_student], class_dict[sel_class_student]
+                        school_dict[sel_school_student], class_dict[sel_class_student],
+                        first_name=std_first_name, last_name=std_last_name
                     )
                     if success:
                         st.success(f"✅ {msg}")
@@ -573,7 +608,7 @@ def render_admin_dashboard(logout_callback):
             st.caption(f"Total de alunos cadastrados: **{len(students)}**")
             df_students = pd.DataFrame(students)
             st.dataframe(df_students, use_container_width=True, hide_index=True)
-            _render_edit_profile_section(students, "Aluno", "Aluno", "adm_std")
+            _render_edit_profile_section(students, "Login", "Aluno", "adm_std")
 
     with tab_list_teachers:
         st.subheader("Lista de Todos os Professores Cadastrados")
@@ -584,7 +619,7 @@ def render_admin_dashboard(logout_callback):
             st.caption(f"Total de professores cadastrados: **{len(teachers)}**")
             df_teachers = pd.DataFrame(teachers)
             st.dataframe(df_teachers, use_container_width=True, hide_index=True)
-            _render_edit_profile_section(teachers, "Professor", "Professor", "adm_prof")
+            _render_edit_profile_section(teachers, "Login", "Professor", "adm_prof")
 
     with tab_list_schools:
         st.subheader("Lista de Todas as Escolas Cadastradas")

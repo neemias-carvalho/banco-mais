@@ -1,4 +1,3 @@
-# Fachada de compatibilidade para app.py e views/
 from services.connection import (
     get_db,
     hash_password,
@@ -25,6 +24,9 @@ from services.school_service import (
     get_all_students,
     get_all_teachers,
     update_user_school_and_class,
+    update_user_name,
+    sanitize_person_name,
+    build_student_login_from_name,
     get_all_student_usernames,
     get_student_usernames_by_class,
     get_students_by_class,
@@ -32,6 +34,7 @@ from services.school_service import (
     get_other_users,
     get_students_grouped_by_school,
     get_balance,
+    get_user_full_name,
 )
 from services.finance_service import (
     get_pending_outgoing_amount,

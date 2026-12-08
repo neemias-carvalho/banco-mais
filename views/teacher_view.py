@@ -9,9 +9,12 @@ def render_teacher_dashboard(logout_callback):
     teacher_class_id = st.session_state["class_id"]
 
     school_name, class_name = db.get_school_and_class_names(teacher_school_id, teacher_class_id)
+    full_name = db.get_user_full_name(current_user)
 
     st.sidebar.title("👨‍🏫 Painel do Professor")
-    st.sidebar.write(f"Professor: **{current_user}**")
+    if full_name:
+        st.sidebar.write(f"Nome: **{full_name}**")
+    st.sidebar.write(f"Login: **{current_user}**")
     st.sidebar.write(f"Escola: **{school_name}**")
     st.sidebar.write(f"Turma: **{class_name}**")
     if st.sidebar.button("Sair", type="secondary", use_container_width=True):
@@ -29,21 +32,41 @@ def render_teacher_dashboard(logout_callback):
 
     with tab_add_student:
         st.subheader(f"Cadastrar Aluno em {class_name}")
+        st.caption(
+            "ℹ️ Caracteres especiais e números serão removidos automaticamente do Nome e Sobrenome (acentos são mantidos). "
+            "O login do aluno será gerado no formato `nome.sobrenome@bancomais.app.br` em minúsculas sem acentos, "
+            "e o nome e sobrenome serão salvos em maiúsculas."
+        )
         with st.form("form_teacher_add_student", clear_on_submit=True):
-            std_user = st.text_input("Usuário do Aluno")
+            std_first_name = st.text_input("Nome *")
+            std_last_name = st.text_input("Sobrenome *")
             std_pass = st.text_input("Senha", type="password")
             std_pass_conf = st.text_input("Confirmar Senha", type="password")
             submitted_student = st.form_submit_button("Cadastrar Aluno", type="primary")
 
         if submitted_student:
-            success, msg = db.register_student(
-                std_user, std_pass, std_pass_conf,
-                teacher_school_id, teacher_class_id
-            )
-            if success:
-                st.success(f"✅ {msg}")
+            first_clean = db.sanitize_person_name(std_first_name)
+            last_clean = db.sanitize_person_name(std_last_name)
+            if not first_clean or not last_clean:
+                st.error("❌ Os campos Nome e Sobrenome são obrigatórios e devem conter letras válidas.")
             else:
-                st.error(f"❌ {msg}")
+                generated_login = db.build_student_login_from_name(first_clean, last_clean)
+                if not generated_login:
+                    st.error("❌ Não foi possível gerar um login válido a partir do Nome e Sobrenome informados.")
+                else:
+                    success, msg = db.register_student(
+                        generated_login,
+                        std_pass,
+                        std_pass_conf,
+                        teacher_school_id,
+                        teacher_class_id,
+                        first_name=first_clean.upper(),
+                        last_name=last_clean.upper()
+                    )
+                    if success:
+                        st.success(f"✅ {msg} (Nome: `{first_clean.upper()} {last_clean.upper()}` | Login: `{generated_login}`)")
+                    else:
+                        st.error(f"❌ {msg}")
 
     with tab_finance:
         st.subheader(f"Operações Financeiras — Turma {class_name}")
