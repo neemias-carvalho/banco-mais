@@ -630,4 +630,3 @@ def render_admin_dashboard(logout_callback):
             st.caption(f"Total de escolas cadastradas: **{len(schools_details)}**")
             df_schools = pd.DataFrame(schools_details)
             st.dataframe(df_schools, use_container_width=True, hide_index=True)
-```[cite: 21, 23, 24]
