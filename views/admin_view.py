@@ -76,7 +76,7 @@ def _render_edit_profile_section(users_records, username_col, role_label, key_pr
         "Nova Escola:",
         school_names,
         index=default_sch_idx,
-        key=f"{key_prefix}_edit_school"
+        key=f"{key_prefix}_edit_school_{sel_user}"
     )
 
     classes = db.get_classes_by_school(school_dict[sel_school])
@@ -86,16 +86,20 @@ def _render_edit_profile_section(users_records, username_col, role_label, key_pr
 
     class_dict = {c["name"]: c["id"] for c in classes}
     class_names = list(class_dict.keys())
-    default_cls_idx = class_names.index(current_class_name) if current_class_name in class_names else 0
+    default_cls_idx = (
+        class_names.index(current_class_name)
+        if (sel_school == current_school_name and current_class_name in class_names)
+        else 0
+    )
 
     sel_class = st.selectbox(
         "Nova Turma:",
         class_names,
         index=default_cls_idx,
-        key=f"{key_prefix}_edit_class"
+        key=f"{key_prefix}_edit_class_{sel_user}_{sel_school}"
     )
 
-    if st.button(f"Salvar Alterações de {sel_user}", type="primary", key=f"{key_prefix}_edit_save"):
+    if st.button(f"Salvar Alterações de {sel_user}", type="primary", key=f"{key_prefix}_edit_save_{sel_user}"):
         ok_name, msg_name = db.update_user_name(sel_user, new_first_name, new_last_name)
         if not ok_name:
             st.error(f"❌ {msg_name}")
@@ -626,3 +630,4 @@ def render_admin_dashboard(logout_callback):
             st.caption(f"Total de escolas cadastradas: **{len(schools_details)}**")
             df_schools = pd.DataFrame(schools_details)
             st.dataframe(df_schools, use_container_width=True, hide_index=True)
+```[cite: 21, 23, 24]
