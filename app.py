@@ -7,8 +7,13 @@ from views.student_view import render_student_dashboard
 # Configuração da página do Streamlit
 st.set_page_config(page_title="B+ Bank", page_icon="🪙", layout="centered")
 
-# Inicialização da base
-db.init_db()
+# Inicialização da base (executada apenas uma vez por processo)
+@st.cache_resource
+def _initialize_database():
+    db.init_db()
+    return True
+
+_initialize_database()
 
 # ==========================================
 # GERENCIAMENTO DE SESSÃO (Streamlit)
