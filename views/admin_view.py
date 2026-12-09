@@ -100,21 +100,18 @@ def _render_edit_profile_section(users_records, username_col, role_label, key_pr
     )
 
     if st.button(f"Salvar Alterações de {sel_user}", type="primary", key=f"{key_prefix}_edit_save_{sel_user}"):
-        ok_name, msg_name = db.update_user_name(sel_user, new_first_name, new_last_name)
-        if not ok_name:
-            st.error(f"❌ {msg_name}")
-            return
-
-        ok_sc, msg_sc = db.update_user_school_and_class(
+        ok, msg = db.update_user_profile(
             sel_user,
+            new_first_name,
+            new_last_name,
             school_dict[sel_school],
             class_dict[sel_class]
         )
-        if ok_sc:
-            st.toast(f"✅ Nome e vínculo de '{sel_user}' atualizados com sucesso!")
+        if ok:
+            st.toast(f"✅ {msg}")
             st.rerun()
         else:
-            st.error(f"❌ {msg_sc}")
+            st.error(f"❌ {msg}")
 
 
 def render_admin_dashboard(logout_callback):
