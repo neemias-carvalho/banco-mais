@@ -163,6 +163,14 @@ def render_student_dashboard(logout_callback):
 
     with tab_settings:
         st.subheader("Alterar Senha")
+        pass_feedback = st.session_state.pop("student_pass_feedback", None)
+        if pass_feedback:
+            level, text = pass_feedback
+            if level == "success":
+                st.success(text)
+            else:
+                st.error(text)
+
         with st.form("form_student_change_pass", clear_on_submit=True):
             old_p = st.text_input("Senha Atual", type="password")
             new_p = st.text_input("Nova Senha", type="password")
@@ -171,6 +179,7 @@ def render_student_dashboard(logout_callback):
         if submitted_pass:
             success, msg = db.change_password(current_user, old_p, new_p)
             if success:
-                st.success(f"✅ {msg}")
+                st.session_state["student_pass_feedback"] = ("success", f"✅ {msg}")
+                st.rerun()
             else:
                 st.error(f"❌ {msg}")
