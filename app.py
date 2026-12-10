@@ -84,7 +84,11 @@ elif st.session_state["user_type"] == 2:
     render_admin_dashboard(logout)
 
 elif st.session_state["user_type"] == 3:
+    if not db.is_user_active(st.session_state["user"]):
+        logout()
     render_teacher_dashboard(logout)
 
 else:
+    if not db.is_user_active(st.session_state["user"]):
+        logout()
     render_student_dashboard(logout)
