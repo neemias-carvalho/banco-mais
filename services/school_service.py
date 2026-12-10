@@ -196,7 +196,8 @@ def get_all_students():
                        u.username AS "Login",
                        COALESCE(s.name, 'N/A') AS "Escola",
                        COALESCE(c.name, 'N/A') AS "Classe",
-                       u.balance AS "Saldo (B+)"
+                       u.balance AS "Saldo (B+)",
+                       CASE WHEN COALESCE(u.is_active, TRUE) THEN '✅ Ativo' ELSE '🚫 Inativo' END AS "Status"
                 FROM users u
                 LEFT JOIN schools s ON u.school_id = s.id
                 LEFT JOIN classes c ON u.class_id = c.id
@@ -224,7 +225,8 @@ def get_all_teachers():
                        COALESCE(u.last_name, '') AS "Sobrenome",
                        u.username AS "Login",
                        COALESCE(s.name, 'N/A') AS "Escola",
-                       COALESCE(c.name, 'N/A') AS "Classe"
+                       COALESCE(c.name, 'N/A') AS "Classe",
+                       CASE WHEN COALESCE(u.is_active, TRUE) THEN '✅ Ativo' ELSE '🚫 Inativo' END AS "Status"
                 FROM users u
                 LEFT JOIN schools s ON u.school_id = s.id
                 LEFT JOIN classes c ON u.class_id = c.id
@@ -294,7 +296,8 @@ def get_students_by_class(class_id):
                        u.username AS "Login",
                        COALESCE(s.name, 'N/A') AS "Escola",
                        COALESCE(c.name, 'N/A') AS "Classe",
-                       u.balance AS "Saldo (B+)"
+                       u.balance AS "Saldo (B+)",
+                       CASE WHEN COALESCE(u.is_active, TRUE) THEN '✅ Ativo' ELSE '🚫 Inativo' END AS "Status"
                 FROM users u
                 LEFT JOIN schools s ON u.school_id = s.id
                 LEFT JOIN classes c ON u.class_id = c.id
@@ -503,5 +506,31 @@ def update_user_profile(username, first_name, last_name, school_id, class_id):
                 return True, f"Nome e vínculo de '{username}' atualizados com sucesso!"
     except Exception as e:
         return False, f"Erro ao atualizar perfil: {str(e)}"
+    finally:
+        conn.close()
+
+
+def set_user_active_status(username, is_active):
+    username = (username or "").strip()
+    if not username:
+        return False, "Selecione um usuário válido."
+    if username.lower() == "admin":
+        return False, "Não é permitido inativar o administrador principal."
+    conn = get_db()
+    try:
+        with conn:
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    "UPDATE users SET is_active = %s WHERE username = %s AND user_type IN (1, 3)",
+                    (bool(is_active), username)
+                )
+                if cursor.rowcount == 0:
+                    return False, f"Usuário '{username}' não encontrado."
+                if not is_active:
+                    cursor.execute("DELETE FROM user_sessions WHERE username = %s", (username,))
+                status_text = "ativada" if is_active else "inativada"
+                return True, f"Conta de '{username}' {status_text} com sucesso!"
+    except Exception as e:
+        return False, f"Erro ao atualizar status da conta: {str(e)}"
     finally:
         conn.close()
