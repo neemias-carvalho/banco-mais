@@ -49,9 +49,11 @@ def _render_edit_profile_section(users_records, username_col, role_label, key_pr
     current_last_name = current_row.get("Sobrenome", "") or ""
     current_school_name = current_row["Escola"]
     current_class_name = current_row["Classe"]
+    current_status = current_row.get("Status", "✅ Ativo")
+    is_currently_active = current_status == "✅ Ativo"
     st.caption(
         f"Dados atuais: **Nome:** {current_first_name or '-'} | **Sobrenome:** {current_last_name or '-'} | "
-        f"**Escola:** {current_school_name} | **Turma:** {current_class_name}"
+        f"**Escola:** {current_school_name} | **Turma:** {current_class_name} | **Status:** {current_status}"
     )
 
     col_fn, col_ln = st.columns(2)
@@ -99,19 +101,41 @@ def _render_edit_profile_section(users_records, username_col, role_label, key_pr
         key=f"{key_prefix}_edit_class_{sel_user}_{sel_school}"
     )
 
-    if st.button(f"Salvar Alterações de {sel_user}", type="primary", key=f"{key_prefix}_edit_save_{sel_user}"):
-        ok, msg = db.update_user_profile(
-            sel_user,
-            new_first_name,
-            new_last_name,
-            school_dict[sel_school],
-            class_dict[sel_class]
-        )
-        if ok:
-            st.toast(f"✅ {msg}")
-            st.rerun()
-        else:
-            st.error(f"❌ {msg}")
+    col_btn_save, col_btn_status = st.columns([2, 1])
+    with col_btn_save:
+        if st.button(
+            f"Salvar Alterações de {sel_user}",
+            type="primary",
+            use_container_width=True,
+            key=f"{key_prefix}_edit_save_{sel_user}"
+        ):
+            ok, msg = db.update_user_profile(
+                sel_user,
+                new_first_name,
+                new_last_name,
+                school_dict[sel_school],
+                class_dict[sel_class]
+            )
+            if ok:
+                st.toast(f"✅ {msg}")
+                st.rerun()
+            else:
+                st.error(f"❌ {msg}")
+
+    with col_btn_status:
+        toggle_label = "🚫 Inativar Conta" if is_currently_active else "✅ Ativar Conta"
+        if st.button(
+            toggle_label,
+            type="secondary",
+            use_container_width=True,
+            key=f"{key_prefix}_toggle_active_{sel_user}"
+        ):
+            ok_st, msg_st = db.set_user_active_status(sel_user, not is_currently_active)
+            if ok_st:
+                st.toast(f"{'🚫' if is_currently_active else '✅'} {msg_st}")
+                st.rerun()
+            else:
+                st.error(f"❌ {msg_st}")
 
 
 def render_admin_dashboard(logout_callback):
