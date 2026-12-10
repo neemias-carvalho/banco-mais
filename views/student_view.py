@@ -167,6 +167,8 @@ def render_student_dashboard(logout_callback):
         if st.session_state.pop("student_clear_pass_fields", False):
             st.session_state["s_old_p"] = ""
             st.session_state["s_new_p"] = ""
+            st.session_state["s_old_p_touched"] = False
+            st.session_state["s_new_p_touched"] = False
 
         pass_feedback = st.session_state.pop("student_pass_feedback", None)
         if pass_feedback:
@@ -176,14 +178,59 @@ def render_student_dashboard(logout_callback):
             else:
                 st.error(text)
 
-        old_p = st.text_input("Senha Atual", type="password", key="s_old_p")
-        new_p = st.text_input("Nova Senha", type="password", key="s_new_p")
+        def _mark_old_p_touched():
+            st.session_state["s_old_p_touched"] = True
+
+        def _mark_new_p_touched():
+            st.session_state["s_old_p_touched"] = True
+            st.session_state["s_new_p_touched"] = True
+
+        old_p = st.text_input(
+            "Senha Atual",
+            type="password",
+            key="s_old_p",
+            on_change=_mark_old_p_touched,
+        )
+        old_p_touched = st.session_state.get("s_old_p_touched", False) or bool(old_p)
+        old_p_valid = False
+        if old_p_touched:
+            if not old_p:
+                st.error("❌ Informe a senha atual.")
+            elif not db.verify_user_password(current_user, old_p):
+                st.error("❌ Senha atual incorreta.")
+            else:
+                old_p_valid = True
+                st.success("✅ Senha atual válida.")
+
+        new_p = st.text_input(
+            "Nova Senha",
+            type="password",
+            key="s_new_p",
+            on_change=_mark_new_p_touched,
+        )
+        new_p_touched = st.session_state.get("s_new_p_touched", False) or bool(new_p)
+        new_p_valid = False
+        if new_p_touched:
+            if not new_p:
+                st.error("❌ Informe a nova senha.")
+            elif len(new_p) < 4:
+                st.error("❌ A nova senha deve ter pelo menos 4 caracteres.")
+            elif old_p and new_p == old_p:
+                st.error("❌ A nova senha deve ser diferente da senha atual.")
+            else:
+                new_p_valid = True
+                st.success("✅ Nova senha válida.")
 
         if st.button("Salvar Nova Senha", type="primary"):
-            success, msg = db.change_password(current_user, old_p, new_p)
-            if success:
-                st.session_state["student_pass_feedback"] = ("success", f"✅ {msg}")
-                st.session_state["student_clear_pass_fields"] = True
-                st.rerun()
+            st.session_state["s_old_p_touched"] = True
+            st.session_state["s_new_p_touched"] = True
+            if not old_p_valid or not new_p_valid:
+                st.warning("⚠️ Corrija os campos destacados acima antes de salvar.")
             else:
-                st.error(f"❌ {msg}")
+                success, msg = db.change_password(current_user, old_p, new_p)
+                if success:
+                    st.session_state["student_pass_feedback"] = ("success", f"✅ {msg}")
+                    st.session_state["student_clear_pass_fields"] = True
+                    st.rerun()
+                else:
+                    st.error(f"❌ {msg}")
