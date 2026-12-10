@@ -100,7 +100,8 @@ def init_db():
                         user_type INTEGER DEFAULT 1,
                         school_id INTEGER REFERENCES schools(id),
                         class_id INTEGER REFERENCES classes(id),
-                        welcome_bonus_claimed BOOLEAN DEFAULT FALSE
+                        welcome_bonus_claimed BOOLEAN DEFAULT FALSE,
+                        is_active BOOLEAN DEFAULT TRUE
                     )
                 ''')
 
@@ -117,6 +118,11 @@ def init_db():
                 cursor.execute('''
                     ALTER TABLE users
                     ADD COLUMN IF NOT EXISTS welcome_bonus_claimed BOOLEAN DEFAULT FALSE
+                ''')
+
+                cursor.execute('''
+                    ALTER TABLE users
+                    ADD COLUMN IF NOT EXISTS is_active BOOLEAN DEFAULT TRUE
                 ''')
 
                 cursor.execute('''
