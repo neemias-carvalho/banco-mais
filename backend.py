@@ -8,6 +8,8 @@ from services.auth_service import (
     create_session_token,
     validate_session_token,
     delete_session_token,
+    is_user_active,
+    verify_user_password,
     login_user,
     change_password,
 )
@@ -26,6 +28,7 @@ from services.school_service import (
     update_user_school_and_class,
     update_user_name,
     update_user_profile,
+    set_user_active_status,
     sanitize_person_name,
     build_student_login_from_name,
     get_all_student_usernames,
