@@ -35,13 +35,11 @@ def render_teacher_dashboard(logout_callback):
         st.caption(
             "ℹ️ Caracteres especiais e números serão removidos automaticamente do Nome e Sobrenome (acentos são mantidos). "
             "O login do aluno será gerado no formato `nome.sobrenome@bancomais.app.br` em minúsculas sem acentos, "
-            "e o nome e sobrenome serão salvos em maiúsculas."
+            "o nome e sobrenome serão salvos em maiúsculas e a senha inicial padrão será **`bancomais`**."
         )
         with st.form("form_teacher_add_student", clear_on_submit=True):
             std_first_name = st.text_input("Nome *")
             std_last_name = st.text_input("Sobrenome *")
-            std_pass = st.text_input("Senha", type="password")
-            std_pass_conf = st.text_input("Confirmar Senha", type="password")
             submitted_student = st.form_submit_button("Cadastrar Aluno", type="primary")
 
         if submitted_student:
@@ -54,17 +52,21 @@ def render_teacher_dashboard(logout_callback):
                 if not generated_login:
                     st.error("❌ Não foi possível gerar um login válido a partir do Nome e Sobrenome informados.")
                 else:
+                    default_student_pass = "bancomais"
                     success, msg = db.register_student(
                         generated_login,
-                        std_pass,
-                        std_pass_conf,
+                        default_student_pass,
+                        default_student_pass,
                         teacher_school_id,
                         teacher_class_id,
                         first_name=first_clean.upper(),
                         last_name=last_clean.upper()
                     )
                     if success:
-                        st.success(f"✅ {msg} (Nome: `{first_clean.upper()} {last_clean.upper()}` | Login: `{generated_login}`)")
+                        st.success(
+                            f"✅ {msg} (Nome: `{first_clean.upper()} {last_clean.upper()}` | "
+                            f"Login: `{generated_login}` | Senha padrão: `{default_student_pass}`)"
+                        )
                     else:
                         st.error(f"❌ {msg}")
 
