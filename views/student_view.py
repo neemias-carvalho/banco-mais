@@ -1,3 +1,4 @@
+from datetime import datetime
 import pandas as pd
 import streamlit as st
 import backend as db
@@ -27,10 +28,11 @@ def render_student_dashboard(logout_callback):
     if pending_out > 0:
         st.caption(f"⏳ Você possui **{pending_out:.2f} B+** em solicitações aguardando aprovação do administrador.")
 
-    tab_transfer, tab_withdraw, tab_history, tab_settings = st.tabs([
+    tab_transfer, tab_withdraw, tab_history, tab_charts, tab_settings = st.tabs([
         "💸 Transferir",
         "💵 Sacar",
         "📜 Extrato",
+        "📊 Gráficos",
         "🔑 Alterar Senha"
     ])
 
@@ -160,6 +162,77 @@ def render_student_dashboard(logout_callback):
                     "Data": str(rq["created_at"])
                 })
             st.dataframe(pd.DataFrame(req_records), use_container_width=True, hide_index=True)
+
+    with tab_charts:
+        st.subheader("Gráficos do Aluno")
+        current_year = datetime.now().year
+        selected_year = st.selectbox(
+            "Ano de referência",
+            options=[current_year, current_year - 1, current_year - 2],
+            index=0,
+            key="student_chart_year"
+        )
+
+        st.markdown("#### 1. Extrato do Ano (Linha)")
+        history_all = db.get_history(current_user)
+        month_labels = [
+            "Jan", "Fev", "Mar", "Abr", "Mai", "Jun",
+            "Jul", "Ago", "Set", "Out", "Nov", "Dez"
+        ]
+        monthly_net = {m: 0.0 for m in range(1, 13)}
+        has_year_tx = False
+
+        for row in history_all:
+            ts = row.get("timestamp")
+            if ts is None:
+                continue
+            dt = pd.to_datetime(ts, errors="coerce")
+            if pd.isna(dt) or int(dt.year) != int(selected_year):
+                continue
+            has_year_tx = True
+            amt = float(row.get("amount") or 0.0)
+            delta = -amt if row.get("sender") == current_user else amt
+            monthly_net[int(dt.month)] += delta
+
+        running_balance = 0.0
+        extract_rows = []
+        for m in range(1, 13):
+            running_balance += monthly_net[m]
+            extract_rows.append({
+                "Mês": month_labels[m - 1],
+                "Saldo Acumulado no Ano (B+)": round(running_balance, 2),
+                "Saldo Líquido do Mês (B+)": round(monthly_net[m], 2),
+            })
+
+        df_extract = pd.DataFrame(extract_rows).set_index("Mês")
+        st.line_chart(df_extract[["Saldo Acumulado no Ano (B+)"]], use_container_width=True)
+        if not has_year_tx:
+            st.caption(f"ℹ️ Sem movimentações registradas em {selected_year}; exibindo linha zerada para o ano.")
+
+        st.divider()
+        st.markdown("#### 2. Comparativo de Saldos (Linha)")
+        benchmarks = db.get_student_balance_benchmarks(
+            current_user,
+            school_id=student_school_id,
+            class_id=student_class_id
+        )
+        df_bench = pd.DataFrame(
+            {
+                "Saldo (B+)": [
+                    round(benchmarks["system_max"], 2),
+                    round(benchmarks["school_max"], 2),
+                    round(benchmarks["class_max"], 2),
+                    round(benchmarks["user_balance"], 2),
+                ]
+            },
+            index=[
+                "Maior do Sistema",
+                "Maior da Escola",
+                "Maior da Sala",
+                "Seu Saldo",
+            ]
+        )
+        st.line_chart(df_bench, use_container_width=True)
 
     with tab_settings:
         st.subheader("Alterar Senha")
