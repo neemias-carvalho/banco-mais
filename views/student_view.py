@@ -181,6 +181,7 @@ def render_student_dashboard(logout_callback):
         ]
         monthly_debit = {m: 0.0 for m in range(1, 13)}
         monthly_credit = {m: 0.0 for m in range(1, 13)}
+        prior_net = 0.0
         has_year_tx = False
 
         for row in history_all:
@@ -188,24 +189,35 @@ def render_student_dashboard(logout_callback):
             if ts is None:
                 continue
             dt = pd.to_datetime(ts, errors="coerce")
-            if pd.isna(dt) or int(dt.year) != int(selected_year):
+            if pd.isna(dt):
                 continue
-            has_year_tx = True
             amt = float(row.get("amount") or 0.0)
-            month_idx = int(dt.month)
+            delta = 0.0
             if row.get("sender") == current_user:
-                monthly_debit[month_idx] += amt
+                delta -= amt
             if row.get("receiver") == current_user:
-                monthly_credit[month_idx] += amt
+                delta += amt
 
-        extract_rows = [
-            {
+            if int(dt.year) < int(selected_year):
+                prior_net += delta
+            elif int(dt.year) == int(selected_year):
+                has_year_tx = True
+                month_idx = int(dt.month)
+                if row.get("sender") == current_user:
+                    monthly_debit[month_idx] += amt
+                if row.get("receiver") == current_user:
+                    monthly_credit[month_idx] += amt
+
+        running_balance = prior_net
+        extract_rows = []
+        for m in range(1, 13):
+            running_balance += monthly_credit[m] - monthly_debit[m]
+            extract_rows.append({
                 "Mês": month_labels[m - 1],
                 "Debitado (B+)": round(monthly_debit[m], 2),
                 "Creditado (B+)": round(monthly_credit[m], 2),
-            }
-            for m in range(1, 13)
-        ]
+                "Saldo Atual (B+)": round(running_balance, 2),
+            })
 
         df_extract = pd.DataFrame(extract_rows).set_index("Mês")
         st.line_chart(df_extract, use_container_width=True)
