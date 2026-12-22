@@ -198,4 +198,83 @@ def render_student_dashboard(logout_callback):
             if row.get("sender") == current_user:
                 monthly_debit[month_idx] += amt
             if row.get("receiver") == current_user:
-                monthly_credit
+                monthly_credit[month_idx] += amt
+
+        monthly_net = {m: monthly_credit[m] - monthly_debit[m] for m in range(1, 13)}
+        monthly_balance = {}
+
+        if int(selected_year) == int(current_year):
+            running = balance
+            for m in range(current_month, 0, -1):
+                monthly_balance[m] = round(running, 2)
+                running -= monthly_net[m]
+            for m in range(current_month + 1, 13):
+                monthly_balance[m] = None
+        else:
+            running = 0.0
+            for m in range(1, 13):
+                running += monthly_net[m]
+                monthly_balance[m] = round(running, 2)
+
+        extract_rows = [
+            {
+                "Mês": month_labels[m - 1],
+                "Debitado (B+)": round(monthly_debit[m], 2),
+                "Creditado (B+)": round(monthly_credit[m], 2),
+                "Saldo Atual (B+)": monthly_balance[m],
+            }
+            for m in range(1, 13)
+        ]
+
+        df_extract = pd.DataFrame(extract_rows).set_index("Mês")
+        st.line_chart(df_extract, use_container_width=True)
+        if not has_year_tx:
+            st.caption(f"ℹ️ Sem movimentações registradas em {selected_year}; exibindo linhas zeradas para o ano.")
+
+        st.divider()
+        st.markdown("#### 2. Comparativo de Saldos (Linha)")
+        benchmarks = db.get_student_balance_benchmarks(
+            current_user,
+            school_id=student_school_id,
+            class_id=student_class_id
+        )
+        df_bench = pd.DataFrame(
+            {
+                "Saldo (B+)": [
+                    round(benchmarks["system_max"], 2),
+                    round(benchmarks["school_max"], 2),
+                    round(benchmarks["class_max"], 2),
+                    round(benchmarks["user_balance"], 2),
+                ]
+            },
+            index=[
+                "Maior do Sistema",
+                "Maior da Escola",
+                "Maior da Sala",
+                "Seu Saldo",
+            ]
+        )
+        st.line_chart(df_bench, use_container_width=True)
+
+    with tab_settings:
+        st.subheader("Alterar Senha")
+        pass_feedback = st.session_state.pop("student_pass_feedback", None)
+        if pass_feedback:
+            level, text = pass_feedback
+            if level == "success":
+                st.success(text)
+            else:
+                st.error(text)
+
+        with st.form("form_student_change_pass", clear_on_submit=True):
+            old_p = st.text_input("Senha Atual", type="password")
+            new_p = st.text_input("Nova Senha", type="password")
+            submitted_pass = st.form_submit_button("Salvar Nova Senha", type="primary")
+
+        if submitted_pass:
+            success, msg = db.change_password(current_user, old_p, new_p)
+            if success:
+                st.session_state["student_pass_feedback"] = ("success", f"✅ {msg}")
+                st.rerun()
+            else:
+                st.error(f"❌ {msg}")
