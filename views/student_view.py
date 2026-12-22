@@ -165,7 +165,9 @@ def render_student_dashboard(logout_callback):
 
     with tab_charts:
         st.subheader("Gráficos do Aluno")
-        current_year = datetime.now().year
+        today = datetime.now()
+        current_year = today.year
+        current_month = today.month
         selected_year = st.selectbox(
             "Ano de referência",
             options=[current_year, current_year - 1, current_year - 2],
@@ -181,7 +183,6 @@ def render_student_dashboard(logout_callback):
         ]
         monthly_debit = {m: 0.0 for m in range(1, 13)}
         monthly_credit = {m: 0.0 for m in range(1, 13)}
-        prior_net = 0.0
         has_year_tx = False
 
         for row in history_all:
@@ -189,35 +190,41 @@ def render_student_dashboard(logout_callback):
             if ts is None:
                 continue
             dt = pd.to_datetime(ts, errors="coerce")
-            if pd.isna(dt):
+            if pd.isna(dt) or int(dt.year) != int(selected_year):
                 continue
+            has_year_tx = True
             amt = float(row.get("amount") or 0.0)
-            delta = 0.0
+            month_idx = int(dt.month)
             if row.get("sender") == current_user:
-                delta -= amt
+                monthly_debit[month_idx] += amt
             if row.get("receiver") == current_user:
-                delta += amt
+                monthly_credit[month_idx] += amt
 
-            if int(dt.year) < int(selected_year):
-                prior_net += delta
-            elif int(dt.year) == int(selected_year):
-                has_year_tx = True
-                month_idx = int(dt.month)
-                if row.get("sender") == current_user:
-                    monthly_debit[month_idx] += amt
-                if row.get("receiver") == current_user:
-                    monthly_credit[month_idx] += amt
+        monthly_net = {m: monthly_credit[m] - monthly_debit[m] for m in range(1, 13)}
+        monthly_balance = {}
 
-        running_balance = prior_net
-        extract_rows = []
-        for m in range(1, 13):
-            running_balance += monthly_credit[m] - monthly_debit[m]
-            extract_rows.append({
+        if int(selected_year) == int(current_year):
+            running = balance
+            for m in range(current_month, 0, -1):
+                monthly_balance[m] = round(running, 2)
+                running -= monthly_net[m]
+            for m in range(current_month + 1, 13):
+                monthly_balance[m] = None
+        else:
+            running = 0.0
+            for m in range(1, 13):
+                running += monthly_net[m]
+                monthly_balance[m] = round(running, 2)
+
+        extract_rows = [
+            {
                 "Mês": month_labels[m - 1],
                 "Debitado (B+)": round(monthly_debit[m], 2),
                 "Creditado (B+)": round(monthly_credit[m], 2),
-                "Saldo Atual (B+)": round(running_balance, 2),
-            })
+                "Saldo Atual (B+)": monthly_balance[m],
+            }
+            for m in range(1, 13)
+        ]
 
         df_extract = pd.DataFrame(extract_rows).set_index("Mês")
         st.line_chart(df_extract, use_container_width=True)
