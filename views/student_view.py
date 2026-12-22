@@ -208,8 +208,9 @@ def render_student_dashboard(logout_callback):
             for m in range(current_month, 0, -1):
                 monthly_balance[m] = round(running, 2)
                 running -= monthly_net[m]
+            last_known = monthly_balance[current_month]
             for m in range(current_month + 1, 13):
-                monthly_balance[m] = None
+                monthly_balance[m] = last_known
         else:
             running = 0.0
             for m in range(1, 13):
@@ -226,7 +227,9 @@ def render_student_dashboard(logout_callback):
             for m in range(1, 13)
         ]
 
-        df_extract = pd.DataFrame(extract_rows).set_index("Mês")
+        df_extract = pd.DataFrame(extract_rows)
+        df_extract["Mês"] = pd.Categorical(df_extract["Mês"], categories=month_labels, ordered=True)
+        df_extract = df_extract.sort_values("Mês").set_index("Mês")
         st.line_chart(df_extract, use_container_width=True)
         if not has_year_tx:
             st.caption(f"ℹ️ Sem movimentações registradas em {selected_year}; exibindo linhas zeradas para o ano.")
