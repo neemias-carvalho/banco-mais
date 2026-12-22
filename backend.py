@@ -39,6 +39,7 @@ from services.school_service import (
     get_students_grouped_by_school,
     get_balance,
     get_user_full_name,
+    get_student_balance_benchmarks,
 )
 from services.finance_service import (
     get_pending_outgoing_amount,
