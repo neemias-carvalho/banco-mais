@@ -9,11 +9,14 @@ def render_student_dashboard(logout_callback):
     student_class_id = st.session_state["class_id"]
 
     school_name, class_name = db.get_school_and_class_names(student_school_id, student_class_id)
+    full_name = db.get_user_full_name(current_user)
     balance = float(db.get_balance(current_user))
     pending_out = db.get_pending_outgoing_amount(current_user)
 
     st.sidebar.title("👋 Menu do Aluno")
-    st.sidebar.write(f"Usuário: **{current_user}**")
+    if full_name:
+        st.sidebar.write(f"Nome: **{full_name}**")
+    st.sidebar.write(f"Login: **{current_user}**")
     st.sidebar.write(f"Escola: **{school_name}**")
     st.sidebar.write(f"Série/Turma: **{class_name}**")
     if st.sidebar.button("Sair", type="secondary", use_container_width=True):
@@ -160,11 +163,6 @@ def render_student_dashboard(logout_callback):
 
     with tab_settings:
         st.subheader("Alterar Senha")
-
-        if st.session_state.pop("student_clear_pass_fields", False):
-            st.session_state["s_old_p"] = ""
-            st.session_state["s_new_p"] = ""
-
         pass_feedback = st.session_state.pop("student_pass_feedback", None)
         if pass_feedback:
             level, text = pass_feedback
@@ -173,14 +171,15 @@ def render_student_dashboard(logout_callback):
             else:
                 st.error(text)
 
-        old_p = st.text_input("Senha Atual", type="password", key="s_old_p")
-        new_p = st.text_input("Nova Senha", type="password", key="s_new_p")
+        with st.form("form_student_change_pass", clear_on_submit=True):
+            old_p = st.text_input("Senha Atual", type="password")
+            new_p = st.text_input("Nova Senha", type="password")
+            submitted_pass = st.form_submit_button("Salvar Nova Senha", type="primary")
 
-        if st.button("Salvar Nova Senha", type="primary"):
+        if submitted_pass:
             success, msg = db.change_password(current_user, old_p, new_p)
             if success:
                 st.session_state["student_pass_feedback"] = ("success", f"✅ {msg}")
-                st.session_state["student_clear_pass_fields"] = True
                 st.rerun()
             else:
                 st.error(f"❌ {msg}")
