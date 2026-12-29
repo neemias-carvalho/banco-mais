@@ -1,6 +1,7 @@
 import pandas as pd
 import streamlit as st
 import backend as db
+from views.theme import render_brand_header
 
 
 def _op_matches_school(op, selected_school):
@@ -176,7 +177,7 @@ def render_admin_dashboard(logout_callback):
         logout_callback()
 
     active_label = next(lbl for k, lbl, _ in nav_items if k == current_section)
-    st.title("🛡️ Administração B+ Bank")
+    render_brand_header("Banco Mais", "Administração Escolar • Cadastros, Finanças e Validação", "Coordenação • Sistema B+")
     st.caption(f"Seção ativa: {active_label}")
 
     if current_section == "schools":
