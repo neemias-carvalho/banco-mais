@@ -131,29 +131,34 @@ def apply_banco_mais_theme():
                 justify-content: center;
                 box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
             }
-            .bm-hero-title {
-                margin: 0;
-                color: #FFFFFF;
-                font-size: 1.75rem;
-                font-weight: 800;
-                letter-spacing: -0.01em;
-                line-height: 1.15;
+            .stApp .bm-hero .bm-hero-title,
+            .stApp .bm-hero h1.bm-hero-title {
+                margin: 0 !important;
+                padding: 0 !important;
+                color: #FFFFFF !important;
+                -webkit-text-fill-color: #FFFFFF !important;
+                font-size: 1.75rem !important;
+                font-weight: 800 !important;
+                letter-spacing: -0.01em !important;
+                line-height: 1.15 !important;
             }
-            .bm-hero-sub {
-                margin: 4px 0 0 0;
-                color: #DCE8FA;
-                font-size: 0.95rem;
+            .stApp .bm-hero .bm-hero-sub {
+                margin: 4px 0 0 0 !important;
+                color: #DCE8FA !important;
+                -webkit-text-fill-color: #DCE8FA !important;
+                font-size: 0.95rem !important;
             }
-            .bm-pill {
+            .stApp .bm-hero .bm-pill {
                 display: inline-block;
                 margin-top: 8px;
                 padding: 3px 10px;
                 border-radius: 999px;
                 font-size: 0.78rem;
                 font-weight: 700;
-                background: rgba(23, 156, 62, 0.22);
-                color: #9BF3B5;
-                border: 1px solid rgba(23, 156, 62, 0.55);
+                background: rgba(23, 156, 62, 0.28) !important;
+                color: #B7F7C9 !important;
+                -webkit-text-fill-color: #B7F7C9 !important;
+                border: 1px solid rgba(23, 156, 62, 0.65);
             }
 
             /* Cartões, formulários e métricas */
@@ -222,8 +227,8 @@ def render_brand_header(title: str, subtitle: str, tag: str = "Educação Financ
                 <img src="{icon_uri}" alt="Ícone Banco Mais" width="58" height="58" style="border-radius:12px;"/>
             </div>
             <div>
-                <h1 class="bm-hero-title">{title}</h1>
-                <p class="bm-hero-sub">{subtitle}</p>
+                <h1 class="bm-hero-title" style="color:#FFFFFF !important; -webkit-text-fill-color:#FFFFFF !important;">{title}</h1>
+                <p class="bm-hero-sub" style="color:#DCE8FA !important; -webkit-text-fill-color:#DCE8FA !important;">{subtitle}</p>
                 <span class="bm-pill">🏫 {tag}</span>
             </div>
         </div>
