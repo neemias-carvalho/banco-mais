@@ -3,9 +3,15 @@ import backend as db
 from views.admin_view import render_admin_dashboard
 from views.teacher_view import render_teacher_dashboard
 from views.student_view import render_student_dashboard
+from views.theme import apply_banco_mais_theme, get_page_icon, render_brand_header
 
 # Configuração da página do Streamlit
-st.set_page_config(page_title="B+ Bank", page_icon="🪙", layout="centered")
+st.set_page_config(
+    page_title="Banco Mais",
+    page_icon=get_page_icon(),
+    layout="wide",
+)
+apply_banco_mais_theme()
 
 # Inicialização da base (executada apenas uma vez por processo)
 @st.cache_resource
@@ -43,6 +49,7 @@ if st.session_state["user"] is None:
         else:
             st.query_params.clear()
 
+
 def logout():
     token = st.session_state.get("session_token") or st.query_params.get("token")
     if token:
@@ -53,32 +60,42 @@ def logout():
     st.session_state["school_id"] = None
     st.session_state["class_id"] = None
     st.session_state["session_token"] = None
+    st.session_state.pop("admin_nav_section", None)
     st.rerun()
+
 
 # ==========================================
 # ROTEAMENTO DE TELAS
 # ==========================================
 if st.session_state["user"] is None:
-    st.title("🪙 B+ Bank Teste - Acesso ao Sistema")
-    
-    with st.form("login_form"):
-        user_input = st.text_input("Usuário")
-        pass_input = st.text_input("Senha", type="password")
-        submit = st.form_submit_button("Entrar", type="primary", use_container_width=True)
-        
-        if submit:
-            success, res = db.login_user(user_input, pass_input)
-            if success:
-                token = db.create_session_token(res["username"])
-                st.session_state["user"] = res["username"]
-                st.session_state["user_type"] = res["user_type"]
-                st.session_state["school_id"] = res["school_id"]
-                st.session_state["class_id"] = res["class_id"]
-                st.session_state["session_token"] = token
-                st.query_params["token"] = token
-                st.rerun()
-            else:
-                st.error(f"❌ {res}")
+    col_left, col_center, col_right = st.columns([1, 1.35, 1])
+    with col_center:
+        render_brand_header(
+            title="Banco Mais",
+            subtitle="Projeto de Práticas e Lições de Educação Financeira Escolar",
+            tag="Acesso Seguro • Ambiente Escolar",
+        )
+
+        with st.form("login_form"):
+            user_input = st.text_input("Usuário", placeholder="Digite seu login escolar")
+            pass_input = st.text_input("Senha", type="password", placeholder="Digite sua senha")
+            submit = st.form_submit_button("Entrar no Banco Mais", type="primary", use_container_width=True)
+
+            if submit:
+                success, res = db.login_user(user_input, pass_input)
+                if success:
+                    token = db.create_session_token(res["username"])
+                    st.session_state["user"] = res["username"]
+                    st.session_state["user_type"] = res["user_type"]
+                    st.session_state["school_id"] = res["school_id"]
+                    st.session_state["class_id"] = res["class_id"]
+                    st.session_state["session_token"] = token
+                    st.query_params["token"] = token
+                    st.rerun()
+                else:
+                    st.error(f"❌ {res}")
+
+        st.caption("📘 Caderno digital de moedas B+ para alunos, professores e coordenação.")
 
 elif st.session_state["user_type"] == 2:
     render_admin_dashboard(logout)
