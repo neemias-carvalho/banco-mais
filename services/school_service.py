@@ -434,7 +434,6 @@ def get_user_full_name(username):
 
 
 def sanitize_person_name(text):
-    # Remove números, pontuação e símbolos, mantendo apenas letras (incluindo acentuadas) e espaços
     letters_only = re.sub(r"[^\w\s]|[\d_]", "", text or "", flags=re.UNICODE)
     return re.sub(r"\s+", " ", letters_only).strip()
 
@@ -444,7 +443,6 @@ def build_student_login_from_name(first_name, last_name):
     c_last = sanitize_person_name(last_name)
     combined = " ".join(part for part in [c_first, c_last] if part).strip()
 
-    # Remove acentos apenas para compor o e-mail de login
     nfkd = unicodedata.normalize("NFD", combined)
     no_accents = "".join(ch for ch in nfkd if unicodedata.category(ch) != "Mn")
     ascii_only = re.sub(r"[^A-Za-z\s]+", "", no_accents)
@@ -532,5 +530,58 @@ def set_user_active_status(username, is_active):
                 return True, f"Conta de '{username}' {status_text} com sucesso!"
     except Exception as e:
         return False, f"Erro ao atualizar status da conta: {str(e)}"
+    finally:
+        conn.close()
+
+
+def get_student_balance_benchmarks(username, school_id=None, class_id=None):
+    """Retorna os maiores saldos de alunos (sistema, escola e turma) e o saldo do aluno logado."""
+    conn = get_db()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                """SELECT COALESCE(MAX(balance), 0) AS max_val
+                   FROM users
+                   WHERE user_type = 1 AND COALESCE(is_active, TRUE) = TRUE"""
+            )
+            system_max = float((cursor.fetchone() or {}).get("max_val") or 0.0)
+
+            if school_id is not None:
+                cursor.execute(
+                    """SELECT COALESCE(MAX(balance), 0) AS max_val
+                       FROM users
+                       WHERE user_type = 1 AND COALESCE(is_active, TRUE) = TRUE
+                         AND school_id = %s""",
+                    (school_id,)
+                )
+                school_max = float((cursor.fetchone() or {}).get("max_val") or 0.0)
+            else:
+                school_max = system_max
+
+            if class_id is not None:
+                cursor.execute(
+                    """SELECT COALESCE(MAX(balance), 0) AS max_val
+                       FROM users
+                       WHERE user_type = 1 AND COALESCE(is_active, TRUE) = TRUE
+                         AND class_id = %s""",
+                    (class_id,)
+                )
+                class_max = float((cursor.fetchone() or {}).get("max_val") or 0.0)
+            else:
+                class_max = school_max
+
+            cursor.execute(
+                "SELECT COALESCE(balance, 0) AS bal FROM users WHERE username = %s",
+                (username,)
+            )
+            user_row = cursor.fetchone()
+            user_balance = float(user_row["bal"]) if user_row else 0.0
+
+            return {
+                "system_max": system_max,
+                "school_max": school_max,
+                "class_max": class_max,
+                "user_balance": user_balance,
+            }
     finally:
         conn.close()
