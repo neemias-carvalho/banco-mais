@@ -1,6 +1,7 @@
 import pandas as pd
 import streamlit as st
 import backend as db
+from views.theme import render_brand_header
 
 
 def render_teacher_dashboard(logout_callback):
