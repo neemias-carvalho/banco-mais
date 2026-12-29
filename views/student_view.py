@@ -2,6 +2,7 @@ from datetime import datetime
 import pandas as pd
 import streamlit as st
 import backend as db
+from views.theme import render_brand_header
 
 
 def render_student_dashboard(logout_callback):
@@ -14,7 +15,7 @@ def render_student_dashboard(logout_callback):
     balance = float(db.get_balance(current_user))
     pending_out = db.get_pending_outgoing_amount(current_user)
 
-    st.sidebar.title("👋 Menu do Aluno")
+    st.sidebar.title("🎒 Caderno do Aluno")
     if full_name:
         st.sidebar.write(f"Nome: **{full_name}**")
     st.sidebar.write(f"Login: **{current_user}**")
@@ -23,7 +24,7 @@ def render_student_dashboard(logout_callback):
     if st.sidebar.button("Sair", type="secondary", use_container_width=True):
         logout_callback()
 
-    st.title("🪙 B+ Bank")
+    render_brand_header("Banco Mais", f"Carteira Escolar de {full_name or current_user}", "Painel do Aluno • B+")
     st.metric(label="Seu Saldo Atual", value=f"{balance:.2f} B+")
     if pending_out > 0:
         st.caption(f"⏳ Você possui **{pending_out:.2f} B+** em solicitações aguardando aprovação do administrador.")
